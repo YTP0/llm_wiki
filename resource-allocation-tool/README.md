@@ -10,15 +10,15 @@ A simple Microsoft Excel workbook for tracking who is allocated to what, for how
 |---|---|
 | **Instructions** | How to use the tool and the color legend. |
 | **Resources** | Add/remove resource names (one row per person, optional role) and individual capacity % (blank = 100%, e.g. 80% for part-timers). |
-| **Allocations** | Allocate a resource to a project/task with start date, end date, auto-calculated duration (days), working days (weekends excluded), allocation % and person-days (working days × %). Resources and projects are picked from drop-downs; end dates before start dates and allocations outside 0–150% are rejected. |
-| **Monthly Load** | 12-month grid (configurable start month) showing each resource's true load per month, overlap-weighted by days — so sequential assignments don't falsely flag over-allocation and same-month overlaps do. Includes per-resource peak month and per-month total demand vs total capacity. Months over capacity turn red. |
-| **Summary** | Per-resource capacity, peak month load, sum of assignments, assignment count and person-days, with red/amber/green status against capacity; per-project totals; and totals across all resources (combined %, FTE equivalent, average, peak monthly demand, total person-days). |
+| **Allocations** | One row per assignment (resource × project/task); the allocation % is typed month by month under 12 month columns that follow a configurable timeline start. Duration in weeks (calendar days of the allocated months ÷ 7) and person-days (each month's % × that month's working days, weekends excluded) are calculated automatically. Resources and projects are picked from drop-downs; allocations outside 0–150% are rejected. |
+| **Monthly Load** | 12-month grid summing each resource's monthly percentages across all assignments, with per-resource peak month and per-month total demand vs total capacity. Months over capacity turn red, months exactly at capacity amber. |
+| **Summary** | Per-resource capacity, peak month load, average month load, assignment count and person-days, with red/amber/green status against capacity; per-project totals (assignments, peak month demand, person-days); and totals across all resources (peak monthly demand and busiest month, average monthly demand, total capacity, total person-days). |
 
 ## Conventions
 
 - Blue text on light yellow fill = input cells; black = formulas; green = links from another sheet. Red/amber/green highlighting = over-allocated / fully allocated / available.
-- 100% = one full-time person (1 FTE). Duration is inclusive of both start and end date. Over-allocation is judged on peak monthly load vs individual capacity.
-- Capacity: 30 resources, 200 allocation rows, 15 projects (extend by inserting rows inside the existing ranges).
+- 100% = one full-time person (1 FTE). Over-allocation is judged on peak monthly load vs individual capacity. Changing the timeline start relabels the month columns; entered percentages stay in their columns.
+- Capacity: 30 resources, 200 allocation rows, 15 projects, 12 months (extend by inserting rows inside the existing ranges).
 - Sheets are protected without a password so formulas aren't overwritten by accident; only input cells are editable (Review → Unprotect Sheet lifts it).
 - The first rows contain example data — overwrite or delete them.
 
