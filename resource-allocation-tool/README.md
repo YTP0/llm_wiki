@@ -9,15 +9,17 @@ A simple Microsoft Excel workbook for tracking who is allocated to what, for how
 | Sheet | Purpose |
 |---|---|
 | **Instructions** | How to use the tool and the color legend. |
-| **Resources** | Add/remove resource names (one row per person, optional role). |
-| **Allocations** | Allocate a resource to a project/task with start date, end date, auto-calculated duration (days) and allocation %. Resource names are picked from a drop-down fed by the Resources sheet. |
-| **Summary** | Per-resource total allocation % (with over-allocation flagging), assignment count and days, plus totals across all resources (combined %, FTE equivalent, average, total days). |
+| **Resources** | Add/remove resource names (one row per person, optional role) and individual capacity % (blank = 100%, e.g. 80% for part-timers). |
+| **Allocations** | Allocate a resource to a project/task with start date, end date, auto-calculated duration (days), working days (weekends excluded), allocation % and person-days (working days × %). Resources and projects are picked from drop-downs; end dates before start dates and allocations outside 0–150% are rejected. |
+| **Monthly Load** | 12-month grid (configurable start month) showing each resource's true load per month, overlap-weighted by days — so sequential assignments don't falsely flag over-allocation and same-month overlaps do. Includes per-resource peak month and per-month total demand vs total capacity. Months over capacity turn red. |
+| **Summary** | Per-resource capacity, peak month load, sum of assignments, assignment count and person-days, with red/amber/green status against capacity; per-project totals; and totals across all resources (combined %, FTE equivalent, average, peak monthly demand, total person-days). |
 
 ## Conventions
 
-- Blue text on light yellow fill = input cells; black = formulas; green = links from another sheet.
-- 100% = one full-time person (1 FTE). Duration is inclusive of both start and end date.
-- Capacity: 30 resources and 200 allocation rows (extend by inserting rows inside the existing ranges).
+- Blue text on light yellow fill = input cells; black = formulas; green = links from another sheet. Red/amber/green highlighting = over-allocated / fully allocated / available.
+- 100% = one full-time person (1 FTE). Duration is inclusive of both start and end date. Over-allocation is judged on peak monthly load vs individual capacity.
+- Capacity: 30 resources, 200 allocation rows, 15 projects (extend by inserting rows inside the existing ranges).
+- Sheets are protected without a password so formulas aren't overwritten by accident; only input cells are editable (Review → Unprotect Sheet lifts it).
 - The first rows contain example data — overwrite or delete them.
 
 ## Regenerating
