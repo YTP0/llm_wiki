@@ -19,8 +19,9 @@ Capacity limits (extend ranges here if you need more):
 from datetime import date
 
 from openpyxl import Workbook
+from openpyxl.chart import BarChart, LineChart, Reference, Series
 from openpyxl.comments import Comment
-from openpyxl.formatting.rule import FormulaRule
+from openpyxl.formatting.rule import DataBarRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Protection, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -105,7 +106,9 @@ lines = [
     "'Summary' sheet - those names also feed the project drop-down on 'Allocations'.",
     "5. READ THE RESULTS: 'Monthly Load' shows each resource's total load month by month "
     "(red = over-allocated that month). 'Summary' shows per-resource totals and peak load "
-    "vs capacity, per-project totals, and the total allocation of all resources.",
+    "vs capacity, per-project totals, the total allocation of all resources, and three "
+    "charts: the 12-month demand-vs-capacity trend, load per resource, and peak demand "
+    "per project.",
     "",
     "NOTES",
     "- 100% = one person fully allocated (1 FTE). A resource whose load in any month exceeds "
@@ -389,9 +392,11 @@ cap_total.number_format = "0.0"
 for col in g_cols:
     d = ml[f"{col}{t_demand}"]
     d.value = f"=SUM({col}{g_first}:{col}{g_last})"
+    k = ml[f"{col}{t_cap}"]
+    k.value = f"=$B${t_cap}"
     n = ml[f"{col}{t_net}"]
     n.value = f"=$B${t_cap}-{col}{t_demand}"
-    for c in (d, n):
+    for c in (d, k, n):
         c.font, c.fill, c.border, c.number_format = BOLD_FONT, TOTAL_FILL, BORDER, "0.0"
 
 grid = f"{g_cols[0]}{g_first}:{g_cols[-1]}{g_last}"
@@ -564,6 +569,58 @@ for r in range(p_first, p_last + 1):
         c.font, c.border = BASE_FONT, BORDER
 for i, proj in enumerate(["Project Alpha", "Project Beta", "Project Gamma"]):
     summ.cell(row=p_first + i, column=1, value=proj)
+
+# --- visuals: data bars + charts
+summ.conditional_formatting.add(
+    f"F{s_first}:F{s_last}",
+    DataBarRule(start_type="num", start_value="0", end_type="max",
+                color="638EC6", showValue=True),
+)
+summ.conditional_formatting.add(
+    f"C{p_first}:D{p_last}",
+    DataBarRule(start_type="num", start_value="0", end_type="max",
+                color="638EC6", showValue=True),
+)
+
+trend = LineChart()
+trend.title = "Monthly demand vs capacity (FTE)"
+trend.height, trend.width = 8.5, 19
+trend.y_axis.title = "FTE"
+for row, label in ((t_demand, "Total demand"), (t_cap, "Total capacity")):
+    ser = Series(
+        Reference(ml, min_col=3, max_col=2 + MONTHS, min_row=row, max_row=row),
+        title=label,
+    )
+    ser.smooth = False
+    trend.append(ser)
+trend.series[1].graphicalProperties.line.dashStyle = "dash"
+trend.set_categories(Reference(ml, min_col=3, max_col=2 + MONTHS, min_row=4, max_row=4))
+summ.add_chart(trend, "I3")
+
+res_chart = BarChart()
+res_chart.type, res_chart.grouping = "col", "clustered"
+res_chart.title = "Load per resource: capacity vs peak vs average month"
+res_chart.height, res_chart.width = 8.5, 19
+res_chart.y_axis.number_format = "0%"
+res_chart.add_data(
+    Reference(summ, min_col=2, max_col=4, min_row=4, max_row=s_last),
+    titles_from_data=True,
+)
+res_chart.set_categories(Reference(summ, min_col=1, min_row=s_first, max_row=s_last))
+summ.add_chart(res_chart, "I21")
+
+proj_chart = BarChart()
+proj_chart.type = "col"
+proj_chart.title = "Peak month demand per project (FTE)"
+proj_chart.height, proj_chart.width = 8.5, 19
+proj_chart.y_axis.title = "FTE"
+proj_chart.legend = None
+proj_chart.add_data(
+    Reference(summ, min_col=3, min_row=p_first - 1, max_row=p_last),
+    titles_from_data=True,
+)
+proj_chart.set_categories(Reference(summ, min_col=1, min_row=p_first, max_row=p_last))
+summ.add_chart(proj_chart, "I39")
 protect(summ)
 
 wb.save("Resource_Allocation_Tool.xlsx")
