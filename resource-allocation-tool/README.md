@@ -1,10 +1,32 @@
-# Human Resource Allocation Tool (Excel)
+# Human Resource Allocation Tool
 
-A simple Microsoft Excel workbook for tracking who is allocated to what, for how long, and at what percentage.
+Track who is allocated to what, for how long, and at what percentage. Available in two forms:
 
-**File:** `Resource_Allocation_Tool.xlsx`
+| File | What it is |
+|---|---|
+| `Resource_Allocation_App.html` | **Standalone application.** A single file that runs in any modern browser (Edge, Chrome, Firefox, Safari): double-click to open. No installation, no internet connection, no server. |
+| `Resource_Allocation_Tool.xlsx` | The Microsoft Excel workbook version (formulas, charts, protected sheets). |
 
-## Sheets
+## Standalone application
+
+**Views**
+
+| Tab | Purpose |
+|---|---|
+| **Dashboard** | KPI tiles (resources, peak monthly demand and busiest month, average utilization, over-allocated count, total person-days); monthly demand vs capacity trend chart stacked by project or by resource; peak-load-per-resource bars with capacity markers; effort-per-project bars; per-resource and per-project tables with trend sparklines, status, and totals for all resources combined. Hover or tab to any bar or cell for details. |
+| **Allocations** | One row per assignment (resource × project × task). Type the allocation % under each month; duration (weeks) and person-days are calculated. Cells turn red/amber when the person is over/at capacity that month. Filter by resource or project. |
+| **Resources** | Add/remove people, role, and individual capacity % (part-timers). Removing a person removes their allocations after confirmation. |
+| **Projects** | Add/remove/rename projects; renames apply everywhere. |
+| **Monthly Load** | Heatmap of each person's monthly load vs capacity, with total demand, total capacity and net available FTE per month. |
+| **Help** | Usage notes, definitions, and a button to load example data. |
+
+**Timeline:** start month and length (6, 12, 18 or 24 months) in the bar at the top. Percentages are stored against real calendar months, so shifting the timeline never loses or moves data.
+
+**Saving:** every change is autosaved in the browser on that computer. **Save** / **Open…** write and read a `.json` plan file (backups, moving between computers or people). **Export to Excel** downloads a `.xlsx` workbook (Summary, Allocations, Monthly Load, Resources, Projects — values with red/amber highlighting). **Print** prints the current view (or saves as PDF). Light and dark mode follow the system setting.
+
+Calculation rules match the Excel workbook: allocation % per month (100% = 1 FTE); duration = calendar days of allocated months ÷ 7; person-days = monthly % × that month's working days (Mon–Fri); status compares a person's busiest month with their capacity.
+
+## Excel workbook — sheets
 
 | Sheet | Purpose |
 |---|---|

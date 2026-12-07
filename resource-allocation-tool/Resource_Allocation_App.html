@@ -1,0 +1,1589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resource Allocation Tool</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --text: #191919;
+  --text-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #257de0;
+  --accent-ink: #1b64be;
+  --accent-wash: rgba(37, 125, 224, 0.10);
+  --input-bg: #fffdf2;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --other: #9c9c9c;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  --good-ink: #006c10; --warning-ink: #8a5a00; --critical-ink: #b42324;
+  --good-bg: #e7f6ea; --warning-bg: #fff4d6; --critical-bg: #fde8e8;
+  --h1-bg: #e6f0fd; --h1-fg: #191919;
+  --h2-bg: #b6d5f8; --h2-fg: #191919;
+  --h3-bg: #6aabf1; --h3-fg: #0b0b0b;
+  --h4-bg: #2370cd; --h4-fg: #ffffff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #232323;
+    --text: #efefef; --text-2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #338ced; --accent-ink: #84b9f3; --accent-wash: rgba(51, 140, 237, 0.16);
+    --input-bg: #1f1d15;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --other: #6f6f6f;
+    --good-ink: #53c556; --warning-ink: #fbb315; --critical-ink: #eb6263;
+    --good-bg: rgba(10, 172, 35, 0.16); --warning-bg: rgba(251, 179, 21, 0.16); --critical-bg: rgba(220, 60, 61, 0.22);
+    --h1-bg: #12305a; --h1-fg: #efefef;
+    --h2-bg: #1757ac; --h2-fg: #ffffff;
+    --h3-bg: #2370cd; --h3-fg: #ffffff;
+    --h4-bg: #519ced; --h4-fg: #0b0b0b;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --surface-2: #232323;
+  --text: #efefef; --text-2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #338ced; --accent-ink: #84b9f3; --accent-wash: rgba(51, 140, 237, 0.16);
+  --input-bg: #1f1d15;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --other: #6f6f6f;
+  --good-ink: #53c556; --warning-ink: #fbb315; --critical-ink: #eb6263;
+  --good-bg: rgba(10, 172, 35, 0.16); --warning-bg: rgba(251, 179, 21, 0.16); --critical-bg: rgba(220, 60, 61, 0.22);
+  --h1-bg: #12305a; --h1-fg: #efefef;
+  --h2-bg: #1757ac; --h2-fg: #ffffff;
+  --h3-bg: #2370cd; --h3-fg: #ffffff;
+  --h4-bg: #519ced; --h4-fg: #0b0b0b;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+}
+button, input, select { font: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { filter: brightness(1.07); background: var(--accent); }
+button.icon { padding: 2px 8px; color: var(--text-2); }
+button.icon:hover { color: var(--critical-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.appbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 650; font-size: 16px; white-space: nowrap; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; }
+.tabs button { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; }
+.tabs button[aria-selected="true"] { color: var(--text); background: var(--accent-wash); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.timeline-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+}
+.timeline-bar label { color: var(--text-2); }
+.timeline-bar select, .timeline-bar input {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px;
+}
+#tlYear { width: 80px; }
+.save-status { margin-left: auto; color: var(--text-2); font-size: 12px; }
+
+main { padding: 16px; max-width: 1400px; margin: 0 auto; }
+.tab { display: none; }
+.tab.active { display: block; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.card h2 { font-size: 15px; margin: 0; font-weight: 650; }
+.sub { color: var(--text-2); font-size: 12px; margin: 2px 0 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.grid2 > .card { margin-bottom: 0; }
+.grid2 + * { margin-top: 16px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kpi .label { color: var(--text-2); font-size: 12px; }
+.kpi .value { font-size: 26px; font-weight: 650; margin-top: 2px; }
+.kpi .note { color: var(--text-2); font-size: 12px; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 4px 10px; color: var(--text-2); background: var(--surface); }
+.seg button[aria-pressed="true"] { background: var(--accent-wash); color: var(--text); font-weight: 600; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; color: var(--text-2); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend i.line { height: 2px; width: 14px; border-radius: 1px; }
+
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { fill: var(--text-2); font-size: 12px; font-family: var(--font); }
+svg.chart .grid { stroke: var(--grid); stroke-width: 1; }
+svg.chart .base { stroke: var(--axis); stroke-width: 1; }
+svg.chart .cap-line { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg.chart text.cap-label { fill: var(--text); font-weight: 600; }
+svg.chart text.total { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.chart-scroll { overflow-x: auto; }
+.chart-scroll svg.chart { min-width: 640px; }
+svg.chart text.total.over { fill: var(--critical-ink); }
+svg.chart .hit { fill: transparent; }
+svg.chart .hit:hover, svg.chart .hit:focus { fill: var(--accent-wash); outline: none; }
+
+.hbars { display: grid; gap: 6px; }
+.hbar-row { display: grid; grid-template-columns: minmax(90px, 30%) 1fr 74px; align-items: center; gap: 10px; padding: 3px 4px; border-radius: 6px; }
+.hbar-row:hover, .hbar-row:focus { background: var(--accent-wash); outline: none; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { position: relative; height: 22px; }
+.hbar-track .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.hbar-fill { position: absolute; left: 0; top: 4px; height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 0; }
+.hbar-fill.over { background: var(--critical); }
+.hbar-fill.full { background: var(--warning); }
+.hbar-cap { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+.hbar-value { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.hbar-axis { display: grid; grid-template-columns: minmax(90px, 30%) 1fr 74px; gap: 10px; padding: 0 4px; }
+.hbar-axis .ticks { position: relative; height: 16px; color: var(--text-2); font-size: 11px; }
+.hbar-axis .ticks span { position: absolute; transform: translateX(-50%); }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tfoot td { font-weight: 650; border-top: 2px solid var(--axis); border-bottom: 0; }
+tfoot tr + tr td { border-top: 1px solid var(--grid); font-weight: 600; }
+.muted { color: var(--text-2); }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill.over { background: var(--critical-bg); color: var(--critical-ink); }
+.pill.full { background: var(--warning-bg); color: var(--warning-ink); }
+.pill.available { background: var(--good-bg); color: var(--good-ink); }
+.pill.idle { background: var(--surface-2); color: var(--text-2); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.toolbar label { color: var(--text-2); }
+.toolbar select { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px; max-width: 220px; }
+.notice { padding: 8px 12px; border-radius: 8px; background: var(--warning-bg); color: var(--warning-ink); margin-bottom: 12px; }
+.empty { color: var(--text-2); padding: 24px; text-align: center; }
+
+.edit input, .edit select {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  width: 100%;
+  min-width: 0;
+}
+.edit select.missing, .edit input.invalid { border-color: var(--critical); background: var(--critical-bg); }
+.edit td { padding: 4px 4px; }
+.edit td.pct { padding: 3px 2px; }
+.edit td.pct input { width: 50px; text-align: right; font-variant-numeric: tabular-nums; padding: 4px 4px; }
+.edit td.pct.over input { background: var(--critical-bg); border-color: var(--critical); }
+.edit td.pct.full input { background: var(--warning-bg); border-color: var(--warning); }
+.edit .w-name { min-width: 120px; }
+.edit .w-task { min-width: 130px; }
+.edit select.w-name { max-width: 150px; }
+.edit .w-cap { width: 80px; }
+th.mcol { text-align: center; line-height: 1.15; }
+th.mcol span { display: block; }
+th.mcol span + span { font-weight: 400; font-size: 11px; }
+th.mcol.now { color: var(--accent-ink); }
+.sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+
+.heat td.m { text-align: center; font-variant-numeric: tabular-nums; min-width: 58px; border-left: 2px solid var(--surface); }
+.heat td.m.h1 { background: var(--h1-bg); color: var(--h1-fg); }
+.heat td.m.h2 { background: var(--h2-bg); color: var(--h2-fg); }
+.heat td.m.h3 { background: var(--h3-bg); color: var(--h3-fg); }
+.heat td.m.h4 { background: var(--h4-bg); color: var(--h4-fg); }
+.heat td.m.full { background: var(--warning-bg); color: var(--warning-ink); font-weight: 650; }
+.heat td.m.over { background: var(--critical-bg); color: var(--critical-ink); font-weight: 650; }
+.heat td.m:hover, .heat td.m:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.neg { color: var(--critical-ink); }
+
+.help { max-width: 860px; }
+.help h3 { margin: 18px 0 6px; font-size: 14px; }
+.help p, .help li { color: var(--text); }
+.help li { margin-bottom: 4px; }
+.help code { background: var(--surface-2); padding: 0 4px; border-radius: 4px; }
+
+#tooltip {
+  position: fixed; z-index: 50; pointer-events: none; display: none;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  padding: 8px 10px; font-size: 12px; max-width: 280px;
+}
+#tooltip .tt-title { color: var(--text-2); margin-bottom: 4px; }
+#tooltip .tt-row { display: flex; align-items: center; gap: 8px; }
+#tooltip .tt-row b { font-variant-numeric: tabular-nums; min-width: 44px; }
+#tooltip .tt-row .key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+#tooltip .tt-row .lbl { color: var(--text-2); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: var(--text); color: var(--surface);
+  padding: 8px 16px; border-radius: 8px; font-size: 13px;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 60;
+}
+#toast.show { opacity: 1; }
+
+@media (max-width: 640px) {
+  main { padding: 12px; }
+  .appbar { padding: 8px 12px; position: static; }
+  .hbar-row, .hbar-axis { grid-template-columns: 90px 1fr 64px; }
+  .hbar-axis .ticks span:nth-child(even) { display: none; }
+  .grid2 { grid-template-columns: 1fr; }
+}
+@media print {
+  .appbar, .timeline-bar .ctl, .no-print, #tooltip, #toast { display: none !important; }
+  body { background: #fff; }
+  main { max-width: none; padding: 0; }
+  .card, .kpi { box-shadow: none; break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">This application needs JavaScript enabled in your browser.</p></noscript>
+
+<header class="appbar">
+  <div class="brand">Resource Allocation Tool</div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-tab="dashboard" aria-selected="true">Dashboard</button>
+    <button role="tab" data-tab="allocations" aria-selected="false">Allocations</button>
+    <button role="tab" data-tab="resources" aria-selected="false">Resources</button>
+    <button role="tab" data-tab="projects" aria-selected="false">Projects</button>
+    <button role="tab" data-tab="load" aria-selected="false">Monthly Load</button>
+    <button role="tab" data-tab="help" aria-selected="false">Help</button>
+  </nav>
+  <div class="actions">
+    <button id="btnNew" title="Start an empty plan">New</button>
+    <button id="btnOpen" title="Open a plan saved as a .json file">Open…</button>
+    <button id="btnSave" title="Save the plan to a .json file">Save</button>
+    <button id="btnExport" class="primary" title="Download the plan as a Microsoft Excel workbook">Export to Excel</button>
+    <button id="btnPrint" title="Print or save the current view as PDF">Print</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<div class="timeline-bar">
+  <strong>Timeline</strong>
+  <span class="ctl">
+    <button id="tlPrev" class="icon" aria-label="Previous month" title="Shift timeline one month back">◀</button>
+    <label for="tlMonth">Start</label>
+    <select id="tlMonth" aria-label="Timeline start month"></select>
+    <input id="tlYear" type="number" min="2000" max="2100" step="1" aria-label="Timeline start year">
+    <button id="tlNext" class="icon" aria-label="Next month" title="Shift timeline one month forward">▶</button>
+    <label for="tlLen">Length</label>
+    <select id="tlLen">
+      <option value="6">6 months</option>
+      <option value="12">12 months</option>
+      <option value="18">18 months</option>
+      <option value="24">24 months</option>
+    </select>
+  </span>
+  <span id="tlRange" class="muted"></span>
+  <span id="saveStatus" class="save-status"></span>
+</div>
+
+<main>
+  <section id="tab-dashboard" class="tab active" role="tabpanel"></section>
+  <section id="tab-allocations" class="tab" role="tabpanel"></section>
+  <section id="tab-resources" class="tab" role="tabpanel"></section>
+  <section id="tab-projects" class="tab" role="tabpanel"></section>
+  <section id="tab-load" class="tab" role="tabpanel"></section>
+  <section id="tab-help" class="tab" role="tabpanel"></section>
+</main>
+
+<div id="tooltip" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ------------------------------------------------------------------ basics */
+const STORAGE_KEY = 'resourceAllocationTool.v1';
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const TOL = 0.5;            // percentage points of slack when comparing load with capacity
+const MAX_SLOTS = 8;        // categorical colors; more series fold into "Other"
+const MAX_ALLOC = 150;
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = v => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : 0; };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, num(v)));
+const sum = arr => arr.reduce((s, v) => s + v, 0);
+const fmtPct = v => `${Math.round(v)}%`;
+const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1);
+const fmt0 = v => Math.round(v).toLocaleString();
+
+/* ------------------------------------------------------------------ months */
+const ym = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
+const parseYm = s => { const [y, m] = s.split('-').map(Number); return { y, m }; };
+const addMonths = (s, n) => { const { y, m } = parseYm(s); const t = y * 12 + (m - 1) + n; return ym(Math.floor(t / 12), (t % 12) + 1); };
+const currentYm = () => { const d = new Date(); return ym(d.getFullYear(), d.getMonth() + 1); };
+const daysInMonth = s => { const { y, m } = parseYm(s); return new Date(y, m, 0).getDate(); };
+const workingDays = s => {
+  const { y, m } = parseYm(s);
+  let n = 0;
+  for (let d = 1, last = daysInMonth(s); d <= last; d++) {
+    const wd = new Date(y, m - 1, d).getDay();
+    if (wd !== 0 && wd !== 6) n++;
+  }
+  return n;
+};
+const monthLabel = s => { const { y, m } = parseYm(s); return `${MONTH_NAMES[m - 1]} ${y}`; };
+const monthShort = s => { const { y, m } = parseYm(s); return `${MONTH_NAMES[m - 1]} '${String(y).slice(2)}`; };
+const isYm = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
+/* ------------------------------------------------------------------ state */
+let state;
+let model;
+let currentTab = 'dashboard';
+let stackBy = 'project';
+let filterRes = '';
+let filterProj = '';
+const tips = new Map();
+
+function emptyState() {
+  return { version: 1, timelineStart: currentYm(), months: 12, resources: [], projects: [], allocations: [] };
+}
+
+function sampleState() {
+  const start = currentYm();
+  const s = emptyState();
+  const res = [
+    ['Anna Larsen', 'Frontend Developer', 100],
+    ['Jonas Berg', 'Backend Developer', 100],
+    ['Maria Steen', 'Project Manager', 80],
+  ].map(([name, role, capacity]) => ({ id: uid(), name, role, capacity }));
+  const proj = ['Project Alpha', 'Project Beta', 'Project Gamma'].map(name => ({ id: uid(), name }));
+  const mk = (r, p, task, offs) => ({
+    id: uid(), resourceId: res[r].id, projectId: proj[p].id, task,
+    pct: Object.fromEntries(Object.entries(offs).map(([o, v]) => [addMonths(start, +o), v])),
+  });
+  s.resources = res;
+  s.projects = proj;
+  s.allocations = [
+    mk(0, 0, 'UI redesign', { 0: 60, 1: 60 }),
+    mk(0, 1, 'Support', { 0: 20 }),
+    mk(1, 0, 'API work', { 0: 80, 1: 80, 2: 80 }),
+    mk(1, 2, 'Integration', { 1: 40, 2: 20 }),
+    mk(2, 0, 'Management', { 0: 50, 1: 50, 2: 50, 3: 50, 4: 50 }),
+    mk(2, 2, 'Planning', { 1: 30, 2: 15 }),
+  ];
+  return s;
+}
+
+function normalize(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.resources) || !Array.isArray(raw.allocations)) {
+    throw new Error('This file does not contain resource allocation data.');
+  }
+  const s = emptyState();
+  if (isYm(raw.timelineStart)) s.timelineStart = raw.timelineStart;
+  if ([6, 12, 18, 24].includes(+raw.months)) s.months = +raw.months;
+  const seen = new Set();
+  const id = x => { let v = typeof x === 'string' && x ? x : uid(); while (seen.has(v)) v = uid(); seen.add(v); return v; };
+  s.resources = raw.resources.filter(r => r && typeof r === 'object').map(r => ({
+    id: id(r.id),
+    name: String(r.name ?? ''),
+    role: String(r.role ?? ''),
+    capacity: r.capacity === '' || r.capacity == null ? '' : clamp(r.capacity, 0, 100),
+  }));
+  s.projects = (Array.isArray(raw.projects) ? raw.projects : []).filter(p => p && typeof p === 'object')
+    .map(p => ({ id: id(p.id), name: String(p.name ?? '') }));
+  const rIds = new Set(s.resources.map(r => r.id));
+  const pIds = new Set(s.projects.map(p => p.id));
+  s.allocations = raw.allocations.filter(a => a && typeof a === 'object').map(a => {
+    const pct = {};
+    if (a.pct && typeof a.pct === 'object') {
+      for (const [k, v] of Object.entries(a.pct)) if (isYm(k) && num(v) > 0) pct[k] = clamp(v, 0, MAX_ALLOC);
+    }
+    return {
+      id: id(a.id),
+      resourceId: rIds.has(a.resourceId) ? a.resourceId : '',
+      projectId: pIds.has(a.projectId) ? a.projectId : '',
+      task: String(a.task ?? ''),
+      pct,
+    };
+  });
+  return s;
+}
+
+function loadInitial() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { /* storage unavailable or corrupt: fall back to the example */ }
+  return sampleState();
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const t = new Date();
+    $('#saveStatus').textContent = `Saved in this browser · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  } catch (e) {
+    $('#saveStatus').textContent = 'Browser storage unavailable — use Save to keep a file';
+  }
+}
+
+function changed(structural) {
+  model = compute();
+  persist();
+  if (structural) render(); else refreshDerived();
+}
+
+/* ------------------------------------------------------------------ model */
+const capOf = r => (r.capacity === '' || r.capacity == null ? 100 : num(r.capacity));
+
+function statusOf(peak, cap) {
+  if (peak > cap + TOL) return 'over';
+  if (peak <= 0) return 'idle';
+  if (peak >= cap - TOL) return 'full';
+  return 'available';
+}
+const cellStatus = (v, cap) => (v > cap + TOL ? 'over' : v > 0 && v >= cap - TOL ? 'full' : '');
+
+const STATUS = {
+  over: { label: 'Over-allocated', icon: '▲' },
+  full: { label: 'Fully allocated', icon: '●' },
+  available: { label: 'Available capacity', icon: '✓' },
+  idle: { label: 'Not allocated', icon: '○' },
+};
+const pill = st => `<span class="pill ${st}"><span aria-hidden="true">${STATUS[st].icon}</span>${STATUS[st].label}</span>`;
+
+function compute() {
+  const months = Array.from({ length: state.months }, (_, i) => addMonths(state.timelineStart, i));
+  const monthSet = new Set(months);
+  const dim = months.map(daysInMonth);
+  const wd = months.map(workingDays);
+  const zeros = () => months.map(() => 0);
+  const resIds = new Set(state.resources.map(r => r.id));
+
+  const rows = state.allocations.map(a => {
+    const vals = months.map(m => clamp(a.pct[m], 0, MAX_ALLOC));
+    const weeks = sum(vals.map((v, i) => (v > 0 ? dim[i] : 0))) / 7;
+    const pdays = sum(vals.map((v, i) => (v / 100) * wd[i]));
+    const hidden = Object.entries(a.pct).some(([k, v]) => num(v) > 0 && !monthSet.has(k));
+    return { a, vals, weeks, pdays, hidden, active: vals.some(v => v > 0), counted: resIds.has(a.resourceId) };
+  });
+  const rowById = new Map(rows.map(r => [r.a.id, r]));
+
+  const resources = state.resources.map(r => {
+    const mine = rows.filter(x => x.a.resourceId === r.id);
+    const load = zeros();
+    mine.forEach(x => x.vals.forEach((v, i) => { load[i] += v; }));
+    const cap = capOf(r);
+    const peak = Math.max(0, ...load);
+    const nz = load.filter(v => v > 0);
+    return {
+      r, load, cap, peak,
+      peakIdx: load.indexOf(peak),
+      avg: nz.length ? sum(nz) / nz.length : 0,
+      count: mine.length,
+      pdays: sum(mine.map(x => x.pdays)),
+      status: statusOf(peak, cap),
+      overMonths: load.filter(v => v > cap + TOL).length,
+    };
+  });
+  const resById = new Map(resources.map(x => [x.r.id, x]));
+
+  const projects = state.projects.map(p => {
+    const mine = rows.filter(x => x.a.projectId === p.id && x.counted);
+    const load = zeros();
+    mine.forEach(x => x.vals.forEach((v, i) => { load[i] += v / 100; }));
+    return {
+      p, load,
+      count: state.allocations.filter(a => a.projectId === p.id).length,
+      peak: Math.max(0, ...load),
+      pdays: sum(mine.map(x => x.pdays)),
+    };
+  });
+  const projById = new Map(projects.map(x => [x.p.id, x]));
+
+  const demand = months.map((_, i) => sum(resources.map(x => x.load[i])) / 100);
+  const capacityFTE = sum(resources.map(x => x.cap)) / 100;
+  const peakDemand = Math.max(0, ...demand);
+  const nzDemand = demand.filter(v => v > 0);
+  return {
+    months, dim, wd, rows, rowById, resources, resById, projects, projById,
+    demand, capacityFTE, peakDemand,
+    busiestIdx: demand.indexOf(peakDemand),
+    avgDemand: nzDemand.length ? sum(nzDemand) / nzDemand.length : 0,
+    avgUtil: capacityFTE > 0 ? sum(demand) / demand.length / capacityFTE : 0,
+    overCount: resources.filter(x => x.status === 'over').length,
+    totalPdays: sum(resources.map(x => x.pdays)),
+    countedRows: rows.filter(x => x.counted && x.active).length,
+    hiddenRows: rows.filter(x => x.hidden).length,
+    incompleteRows: rows.filter(x => !x.counted).length,
+  };
+}
+
+/* ------------------------------------------------------------------ rendering: shell */
+function render() {
+  renderTimelineBar();
+  $$('.tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === currentTab)));
+  $$('main .tab').forEach(s => s.classList.toggle('active', s.id === `tab-${currentTab}`));
+  hideTip();
+  const el = $(`#tab-${currentTab}`);
+  el.innerHTML = {
+    dashboard: renderDashboard,
+    allocations: renderAllocations,
+    resources: renderResources,
+    projects: renderProjects,
+    load: renderLoad,
+    help: renderHelp,
+  }[currentTab]();
+  refreshDerived();
+}
+
+function renderTimelineBar() {
+  const { y, m } = parseYm(state.timelineStart);
+  const ms = $('#tlMonth');
+  if (!ms.options.length) ms.innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+  ms.value = String(m);
+  $('#tlYear').value = String(y);
+  $('#tlLen').value = String(state.months);
+  const months = model.months;
+  $('#tlRange').textContent = `${monthLabel(months[0])} – ${monthLabel(months[months.length - 1])}`;
+}
+
+const nameOf = (x, fallback) => (x && x.trim() ? x : fallback);
+
+/* ------------------------------------------------------------------ rendering: dashboard */
+function kpi(label, value, note) {
+  return `<div class="kpi"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
+}
+
+function renderDashboard() {
+  tips.clear();
+  const m = model;
+  if (!state.resources.length) {
+    return `<div class="card empty">No resources yet. Add people on the <b>Resources</b> tab, projects on the <b>Projects</b> tab,
+      then plan their time on the <b>Allocations</b> tab.<br><br><button class="primary" data-goto="resources">Add resources</button></div>`;
+  }
+  const busiest = m.peakDemand > 0 ? `in ${esc(monthLabel(m.months[m.busiestIdx]))}` : 'No allocations yet';
+  const overNote = m.overCount
+    ? `<span class="pill over"><span aria-hidden="true">▲</span>${m.overCount === 1 ? '1 person' : `${m.overCount} people`} over capacity</span>`
+    : `<span class="pill available"><span aria-hidden="true">✓</span>Nobody over capacity</span>`;
+  return `
+  <div class="kpis">
+    ${kpi('Resources', m.resources.length, `${fmt1(m.capacityFTE)} FTE total capacity`)}
+    ${kpi('Peak monthly demand', `${fmt1(m.peakDemand)} FTE`, busiest)}
+    ${kpi('Average utilization', fmtPct(m.avgUtil * 100), 'demand ÷ capacity, all months')}
+    ${kpi('Over-allocated', m.overCount, overNote)}
+    ${kpi('Total person-days', fmt0(m.totalPdays), `${m.countedRows} active assignment${m.countedRows === 1 ? '' : 's'}`)}
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Monthly demand vs capacity</h2>
+        <p class="sub">Total allocation per month in FTE (1.0 = one full-time person), stacked by ${stackBy}. Dashed line = total team capacity.</p>
+      </div>
+      <div class="seg no-print" role="group" aria-label="Stack by">
+        <button data-stack="project" aria-pressed="${stackBy === 'project'}">By project</button>
+        <button data-stack="resource" aria-pressed="${stackBy === 'resource'}">By resource</button>
+      </div>
+    </div>
+    ${demandChart()}
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><div><h2>Peak monthly load per resource</h2>
+        <p class="sub">Busiest month vs individual capacity (black marker).</p></div></div>
+      ${resourceBars()}
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Effort per project</h2>
+        <p class="sub">Person-days over the timeline.</p></div></div>
+      ${projectBars()}
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Per-resource allocation</h2>
+      <p class="sub">Trend = monthly load over the timeline; the hairline marks capacity.</p></div></div>
+    <div class="table-wrap">${resourceSummaryTable()}</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Per-project totals</h2></div></div>
+    <div class="table-wrap">${projectSummaryTable()}</div>
+  </section>`;
+}
+
+function niceTicks(max, count = 5) {
+  if (!(max > 0)) max = 1;
+  const raw = max / count;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = p * [1, 2, 2.5, 5, 10].find(f => p * f >= raw);
+  const top = Math.ceil(max / step - 1e-9) * step;
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  return { ticks, top };
+}
+
+function demandSeries() {
+  const m = model;
+  const byProject = stackBy === 'project';
+  const list = byProject ? state.projects : state.resources;
+  const keyOf = byProject ? x => x.a.projectId : x => x.a.resourceId;
+  const fold = list.length > MAX_SLOTS;
+  const series = [];
+  const idx = new Map();
+  list.forEach((e, i) => {
+    if (fold && i >= MAX_SLOTS - 1) return;
+    idx.set(e.id, series.length);
+    series.push({ name: nameOf(e.name, byProject ? '(unnamed project)' : '(unnamed)'), color: `var(--s${i + 1})`, vals: m.months.map(() => 0) });
+  });
+  let other = null;
+  for (const row of m.rows) {
+    if (!row.counted) continue;
+    const si = idx.get(keyOf(row));
+    let target;
+    if (si !== undefined) target = series[si];
+    else {
+      other = other || { name: fold ? 'Other' : 'No project', color: 'var(--other)', vals: m.months.map(() => 0) };
+      target = other;
+    }
+    row.vals.forEach((v, i) => { target.vals[i] += v / 100; });
+  }
+  if (other) series.push(other);
+  return series.filter(s => s.vals.some(v => v > 0));
+}
+
+function demandChart() {
+  const m = model;
+  const series = demandSeries();
+  const n = m.months.length;
+  const W = 960, H = 300, ml = 44, mr = 96, mt = 22, mb = 30;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const totals = m.demand;
+  const { ticks, top } = niceTicks(Math.max(m.capacityFTE, ...totals, 0.5) * 1.08, 5);
+  const y = v => mt + ph - (v / top) * ph;
+  const band = pw / n;
+  const bw = Math.min(24, band * 0.62);
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly demand versus capacity column chart">`;
+  ticks.forEach(t => {
+    svg += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(t)}" y2="${y(t)}"/>`;
+    svg += `<text x="${ml - 8}" y="${y(t) + 4}" text-anchor="end">${t % 1 ? t.toFixed(1) : t}</text>`;
+  });
+  const every = n > 12 ? 2 : 1;
+  m.months.forEach((mo, i) => {
+    const x0 = ml + band * i + (band - bw) / 2;
+    let cur = y(0);
+    const visible = series.filter(s => s.vals[i] > 0);
+    visible.forEach((s, si) => {
+      const h = (s.vals[i] / top) * ph;
+      const gap = si > 0 && h > 3 ? 2 : 0;
+      const yTop = cur - h;
+      const bottom = cur - gap;
+      const height = Math.max(0, bottom - yTop);
+      if (si === visible.length - 1 && height > 4) {
+        const r = 4;
+        svg += `<path fill="${s.color}" d="M${x0},${bottom} V${yTop + r} Q${x0},${yTop} ${x0 + r},${yTop} H${x0 + bw - r} Q${x0 + bw},${yTop} ${x0 + bw},${yTop + r} V${bottom} Z"/>`;
+      } else {
+        svg += `<rect fill="${s.color}" x="${x0}" y="${yTop}" width="${bw}" height="${height}"/>`;
+      }
+      cur = yTop;
+    });
+    const total = totals[i];
+    if (total > 0) {
+      const over = total > m.capacityFTE + TOL / 100;
+      svg += `<text class="total${over ? ' over' : ''}" x="${x0 + bw / 2}" y="${y(total) - 6}" text-anchor="middle">${over ? '▲ ' : ''}${fmt1(total)}</text>`;
+    }
+    if (i % every === 0) svg += `<text x="${x0 + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(monthShort(mo))}</text>`;
+    const tipId = `dm${i}`;
+    tips.set(tipId, {
+      title: monthLabel(mo),
+      rows: [
+        ...series.filter(s => s.vals[i] > 0).map(s => ({ value: fmt1(s.vals[i]), label: s.name, color: s.color })),
+        { value: fmt1(total), label: 'Total demand (FTE)' },
+        { value: fmt1(m.capacityFTE), label: 'Capacity (FTE)' },
+        ...(total > m.capacityFTE + TOL / 100 ? [{ value: '▲', label: `Over capacity by ${fmt1(total - m.capacityFTE)} FTE` }] : []),
+      ],
+    });
+    svg += `<rect class="hit" data-tip="${tipId}" tabindex="0" x="${ml + band * i}" y="${mt}" width="${band}" height="${ph}" aria-label="${esc(monthLabel(mo))}: ${fmt1(total)} FTE"/>`;
+  });
+  svg += `<line class="base" x1="${ml}" x2="${W - mr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  if (m.capacityFTE > 0) {
+    svg += `<line class="cap-line" x1="${ml}" x2="${W - mr}" y1="${y(m.capacityFTE)}" y2="${y(m.capacityFTE)}"/>`;
+    svg += `<text class="cap-label" x="${W - mr + 8}" y="${y(m.capacityFTE) + 4}">Capacity ${fmt1(m.capacityFTE)}</text>`;
+  }
+  svg = `<div class="chart-scroll">${svg}</svg></div>`;
+  const legend = series.length
+    ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}
+       <span><i class="line" style="background:var(--text)"></i>Capacity</span></div>`
+    : '<p class="sub">No allocations in this timeline yet.</p>';
+  return svg + legend;
+}
+
+function barScale(maxVal, step) {
+  const top = Math.max(step, Math.ceil((maxVal * 1.05) / step) * step);
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+  return { top, ticks };
+}
+
+function resourceBars() {
+  const rs = model.resources;
+  const maxV = Math.max(100, ...rs.map(x => x.peak), ...rs.map(x => x.cap));
+  const { top, ticks } = barScale(maxV, maxV > 200 ? 50 : 25);
+  const pos = v => `${(v / top) * 100}%`;
+  const grid = ticks.map(t => `<span class="gridline" style="left:${pos(t)}"></span>`).join('');
+  const rows = rs.map((x, i) => {
+    const tipId = `rb${i}`;
+    const st = x.status;
+    tips.set(tipId, {
+      title: nameOf(x.r.name, '(unnamed)'),
+      rows: [
+        { value: fmtPct(x.peak), label: x.peak > 0 ? `Peak (${monthLabel(model.months[x.peakIdx])})` : 'Peak' },
+        { value: fmtPct(x.avg), label: 'Average month' },
+        { value: fmtPct(x.cap), label: 'Capacity' },
+        { value: STATUS[st].icon, label: STATUS[st].label },
+      ],
+    });
+    const cls = st === 'over' ? 'over' : st === 'full' ? 'full' : '';
+    return `<div class="hbar-row" data-tip="${tipId}" tabindex="0">
+      <div class="hbar-label">${esc(nameOf(x.r.name, '(unnamed)'))}</div>
+      <div class="hbar-track">${grid}<div class="hbar-fill ${cls}" style="width:${pos(x.peak)}"></div><div class="hbar-cap" style="left:${pos(x.cap)}"></div></div>
+      <div class="hbar-value">${st === 'over' ? '<span aria-hidden="true">▲ </span>' : ''}${fmtPct(x.peak)}</div>
+    </div>`;
+  }).join('');
+  const axis = `<div class="hbar-axis"><div></div><div class="ticks">${ticks.map(t => `<span style="left:${pos(t)}">${t}%</span>`).join('')}</div><div></div></div>`;
+  const legend = `<div class="legend">
+    <span><i style="background:var(--accent)"></i>Within capacity</span>
+    <span><i style="background:var(--warning)"></i>At capacity</span>
+    <span><i style="background:var(--critical)"></i>Over capacity</span>
+    <span><i style="background:var(--text);width:2px;height:12px"></i>Capacity</span></div>`;
+  return `<div class="hbars">${rows}</div>${axis}${legend}`;
+}
+
+function projectBars() {
+  const ps = model.projects;
+  if (!ps.length) return '<p class="sub">No projects yet — add them on the Projects tab.</p>';
+  const maxV = Math.max(1, ...ps.map(x => x.pdays));
+  const { ticks: t0, top } = niceTicks(maxV * 1.05, 4);
+  const pos = v => `${(v / top) * 100}%`;
+  const grid = t0.map(t => `<span class="gridline" style="left:${pos(t)}"></span>`).join('');
+  const rows = ps.map((x, i) => {
+    const tipId = `pb${i}`;
+    tips.set(tipId, {
+      title: nameOf(x.p.name, '(unnamed project)'),
+      rows: [
+        { value: fmt1(x.pdays), label: 'Person-days' },
+        { value: fmt1(x.peak), label: 'Peak month demand (FTE)' },
+        { value: String(x.count), label: 'Assignments' },
+      ],
+    });
+    return `<div class="hbar-row" data-tip="${tipId}" tabindex="0">
+      <div class="hbar-label">${esc(nameOf(x.p.name, '(unnamed project)'))}</div>
+      <div class="hbar-track">${grid}<div class="hbar-fill" style="width:${pos(x.pdays)}"></div></div>
+      <div class="hbar-value">${fmt1(x.pdays)}</div>
+    </div>`;
+  }).join('');
+  const axis = `<div class="hbar-axis"><div></div><div class="ticks">${t0.map(t => `<span style="left:${pos(t)}">${t}</span>`).join('')}</div><div></div></div>`;
+  return `<div class="hbars">${rows}</div>${axis}`;
+}
+
+function sparkline(vals, ref, maxOverride) {
+  const W = 120, H = 28, pad = 4;
+  const maxV = Math.max(maxOverride || 0, ref || 0, ...vals, 1);
+  const x = i => pad + (vals.length > 1 ? (i / (vals.length - 1)) * (W - 2 * pad) : (W - 2 * pad) / 2);
+  const y = v => H - pad - (v / maxV) * (H - 2 * pad);
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:${W}px" aria-hidden="true">`;
+  if (ref) s += `<line class="grid" x1="${pad}" x2="${W - pad}" y1="${y(ref)}" y2="${y(ref)}" style="stroke:var(--text-2)"/>`;
+  s += `<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (ref) vals.forEach((v, i) => { if (v > ref + TOL) s += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--critical)"/>`; });
+  return s + '</svg>';
+}
+
+function resourceSummaryTable() {
+  const m = model;
+  const rows = m.resources.map(x => `<tr>
+    <td>${esc(nameOf(x.r.name, '(unnamed)'))}</td>
+    <td class="muted">${esc(x.r.role)}</td>
+    <td class="num">${fmtPct(x.cap)}</td>
+    <td class="num">${fmtPct(x.peak)}</td>
+    <td class="num">${fmtPct(x.avg)}</td>
+    <td class="num">${x.count}</td>
+    <td class="num">${fmt1(x.pdays)}</td>
+    <td>${sparkline(x.load.map(v => v / 100), x.cap / 100)}</td>
+    <td>${pill(x.status)}</td>
+  </tr>`).join('');
+  return `<table>
+    <thead><tr><th>Resource</th><th>Role</th><th class="num">Capacity</th><th class="num">Peak month</th>
+      <th class="num">Avg month</th><th class="num">Assignments</th><th class="num">Person-days</th><th>Trend</th><th>Status</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot>
+      <tr><td>All resources (${m.resources.length})</td><td></td>
+        <td class="num">${fmt1(m.capacityFTE)} FTE</td>
+        <td class="num">${fmt1(m.peakDemand)} FTE</td>
+        <td class="num">${fmt1(m.avgDemand)} FTE</td>
+        <td class="num">${m.rows.filter(r => r.counted).length}</td>
+        <td class="num">${fmt1(m.totalPdays)}</td>
+        <td>${sparkline(m.demand, m.capacityFTE)}</td>
+        <td>${m.peakDemand > m.capacityFTE + TOL / 100 ? pill('over') : `<span class="muted">${fmtPct(m.avgUtil * 100)} avg utilization</span>`}</td></tr>
+    </tfoot>
+  </table>`;
+}
+
+function projectSummaryTable() {
+  const m = model;
+  if (!m.projects.length) return '<p class="sub">No projects yet.</p>';
+  const maxPeak = Math.max(...m.projects.map(x => x.peak), 0.1);
+  const rows = m.projects.map(x => `<tr>
+    <td>${esc(nameOf(x.p.name, '(unnamed project)'))}</td>
+    <td class="num">${x.count}</td>
+    <td class="num">${fmt1(x.peak)}</td>
+    <td class="num">${fmt1(x.pdays)}</td>
+    <td>${sparkline(x.load, 0, maxPeak)}</td>
+  </tr>`).join('');
+  return `<table>
+    <thead><tr><th>Project</th><th class="num">Assignments</th><th class="num">Peak month (FTE)</th>
+      <th class="num">Person-days</th><th>Trend (FTE per month)</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>All projects</td><td class="num">${sum(m.projects.map(x => x.count))}</td><td class="num"></td>
+      <td class="num">${fmt1(sum(m.projects.map(x => x.pdays)))}</td><td></td></tr></tfoot>
+  </table>`;
+}
+
+/* ------------------------------------------------------------------ rendering: allocations */
+function options(list, selected, placeholder, fallback) {
+  return `<option value="">${esc(placeholder)}</option>` +
+    list.map(x => `<option value="${esc(x.id)}"${x.id === selected ? ' selected' : ''}>${esc(nameOf(x.name, fallback))}</option>`).join('');
+}
+
+function renderAllocations() {
+  const m = model;
+  if (!state.resources.length) {
+    return `<div class="card empty">Add at least one resource before allocating time.<br><br>
+      <button class="primary" data-goto="resources">Go to Resources</button></div>`;
+  }
+  const nowYm = currentYm();
+  const visible = m.rows.filter(x => (!filterRes || x.a.resourceId === filterRes) && (!filterProj || x.a.projectId === filterProj));
+  const head = `<tr><th class="sticky-col">Resource</th><th>Project</th><th>Task / activity</th>
+    ${m.months.map(mo => { const { y, m: mm } = parseYm(mo); return `<th class="mcol${mo === nowYm ? ' now' : ''}"><span>${MONTH_NAMES[mm - 1]}</span><span>${y}</span></th>`; }).join('')}
+    <th class="num" title="Duration in weeks: calendar days of the allocated months ÷ 7">Weeks</th><th class="num">Person-days</th><th></th></tr>`;
+  const body = visible.map(x => {
+    const a = x.a;
+    return `<tr data-id="${esc(a.id)}">
+      <td class="sticky-col"><select data-f="res" class="w-name" aria-label="Resource">${options(state.resources, a.resourceId, '— Select resource —', '(unnamed)')}</select></td>
+      <td><select data-f="proj" class="w-name" aria-label="Project">${options(state.projects, a.projectId, '— No project —', '(unnamed project)')}</select></td>
+      <td><input data-f="task" class="w-task" value="${esc(a.task)}" placeholder="Task or activity" aria-label="Task"></td>
+      ${m.months.map((mo, i) => `<td class="pct" data-d="a-cell" data-i="${i}"><input data-f="pct" data-m="${mo}" type="number" min="0" max="${MAX_ALLOC}" step="any"
+          value="${a.pct[mo] ? a.pct[mo] : ''}" aria-label="${esc(monthLabel(mo))} allocation %" placeholder="–"></td>`).join('')}
+      <td class="num" data-d="a-weeks"></td>
+      <td class="num" data-d="a-pdays"></td>
+      <td><button class="icon" data-act="del-alloc" aria-label="Delete allocation" title="Delete allocation">✕</button></td>
+    </tr>`;
+  }).join('');
+  const foot = `<tr><td class="sticky-col">Total demand (FTE)</td><td></td><td></td>
+    ${m.months.map((_, i) => `<td class="num" data-d="a-foot" data-i="${i}"></td>`).join('')}<td></td><td></td><td></td></tr>`;
+  const notices = [
+    m.hiddenRows ? `<div class="notice">${m.hiddenRows} allocation${m.hiddenRows === 1 ? ' has' : 's have'} percentages outside the visible timeline. They are kept — shift or extend the timeline above to see them.</div>` : '',
+  ].join('');
+  return `<section class="card">
+    <div class="card-head"><div><h2>Allocations</h2>
+      <p class="sub">One row per assignment. Type the allocation % under each month it runs (e.g. 50 = half time). Cells turn red when the person is over capacity that month, amber when exactly at capacity.</p></div></div>
+    <div class="toolbar">
+      <button class="primary" data-act="add-alloc">+ Add allocation</button>
+      <label for="fRes">Resource</label>
+      <select id="fRes" data-filter="res">${options(state.resources, filterRes, 'All resources', '(unnamed)')}</select>
+      <label for="fProj">Project</label>
+      <select id="fProj" data-filter="proj">${options(state.projects, filterProj, 'All projects', '(unnamed project)')}</select>
+      <span class="muted">${visible.length} of ${m.rows.length} rows</span>
+    </div>
+    ${notices}
+    ${visible.length ? `<div class="table-wrap"><table class="edit">
+      <thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`
+    : `<div class="empty">No allocations${filterRes || filterProj ? ' match the filters' : ' yet'}. Use <b>+ Add allocation</b> to plan someone's time.</div>`}
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ rendering: resources & projects */
+function renderResources() {
+  const body = model.resources.map(x => `<tr data-id="${esc(x.r.id)}">
+    <td><input data-f="name" class="w-name" value="${esc(x.r.name)}" placeholder="Full name" aria-label="Name"></td>
+    <td><input data-f="role" class="w-name" value="${esc(x.r.role)}" placeholder="Role or title" aria-label="Role"></td>
+    <td><input data-f="cap" class="w-cap" type="number" min="0" max="100" step="any" value="${x.r.capacity === '' ? '' : x.r.capacity}" placeholder="100" aria-label="Capacity %"></td>
+    <td class="num" data-d="r-count"></td>
+    <td class="num" data-d="r-peak"></td>
+    <td data-d="r-status"></td>
+    <td><button class="icon" data-act="del-res" aria-label="Remove resource" title="Remove resource">✕</button></td>
+  </tr>`).join('');
+  return `<section class="card">
+    <div class="card-head"><div><h2>Resources</h2>
+      <p class="sub">Add or remove people. Capacity % is how much of a full-time schedule they work (blank = 100%, e.g. 80 for a four-day week).</p></div></div>
+    <div class="toolbar"><button class="primary" data-act="add-res">+ Add resource</button></div>
+    ${body ? `<div class="table-wrap"><table class="edit">
+      <thead><tr><th>Name</th><th>Role / title</th><th>Capacity %</th><th class="num">Assignments</th><th class="num">Peak month</th><th>Status</th><th></th></tr></thead>
+      <tbody>${body}</tbody></table></div>` : '<div class="empty">No resources yet. Use <b>+ Add resource</b>.</div>'}
+  </section>`;
+}
+
+function renderProjects() {
+  const body = model.projects.map(x => `<tr data-id="${esc(x.p.id)}">
+    <td><input data-f="pname" class="w-name" value="${esc(x.p.name)}" placeholder="Project name" aria-label="Project name"></td>
+    <td class="num" data-d="p-count"></td>
+    <td class="num" data-d="p-peak"></td>
+    <td class="num" data-d="p-pdays"></td>
+    <td><button class="icon" data-act="del-proj" aria-label="Remove project" title="Remove project">✕</button></td>
+  </tr>`).join('');
+  return `<section class="card">
+    <div class="card-head"><div><h2>Projects</h2>
+      <p class="sub">Projects appear in the drop-down on the Allocations tab. Renaming a project updates every allocation that uses it.</p></div></div>
+    <div class="toolbar"><button class="primary" data-act="add-proj">+ Add project</button></div>
+    ${body ? `<div class="table-wrap"><table class="edit">
+      <thead><tr><th>Project</th><th class="num">Assignments</th><th class="num">Peak month (FTE)</th><th class="num">Person-days</th><th></th></tr></thead>
+      <tbody>${body}</tbody></table></div>` : '<div class="empty">No projects yet. Use <b>+ Add project</b>.</div>'}
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ rendering: monthly load */
+function heatClass(v, cap) {
+  const st = cellStatus(v, cap);
+  if (st) return st;
+  if (v <= 0) return '';
+  const r = cap > 0 ? v / cap : 1;
+  return r <= 0.25 ? 'h1' : r <= 0.5 ? 'h2' : r <= 0.75 ? 'h3' : 'h4';
+}
+
+function renderLoad() {
+  tips.clear();
+  const m = model;
+  if (!state.resources.length) return '<div class="card empty">No resources yet.</div>';
+  const head = `<tr><th class="sticky-col">Resource</th><th class="num">Capacity</th>
+    ${m.months.map(mo => `<th class="mcol"><span>${MONTH_NAMES[parseYm(mo).m - 1]}</span><span>${parseYm(mo).y}</span></th>`).join('')}
+    <th class="num">Peak</th></tr>`;
+  const body = m.resources.map((x, ri) => `<tr>
+    <td class="sticky-col">${esc(nameOf(x.r.name, '(unnamed)'))}</td>
+    <td class="num">${fmtPct(x.cap)}</td>
+    ${x.load.map((v, i) => {
+      const cls = heatClass(v, x.cap);
+      const tipId = `hm${ri}_${i}`;
+      const st = cellStatus(v, x.cap);
+      tips.set(tipId, {
+        title: `${nameOf(x.r.name, '(unnamed)')} · ${monthLabel(m.months[i])}`,
+        rows: [
+          { value: fmtPct(v), label: 'Allocated' },
+          { value: fmtPct(x.cap), label: 'Capacity' },
+          ...(st ? [{ value: STATUS[st].icon, label: STATUS[st].label }] : []),
+        ],
+      });
+      return `<td class="m ${cls}" data-tip="${tipId}" tabindex="0">${v > 0 ? `${st === 'over' ? '▲ ' : ''}${fmtPct(v)}` : '<span class="muted">·</span>'}</td>`;
+    }).join('')}
+    <td class="num"><b>${fmtPct(x.peak)}</b></td>
+  </tr>`).join('');
+  const foot = `
+    <tr><td class="sticky-col">Total demand (FTE)</td><td></td>${m.demand.map(v => `<td class="num">${v > m.capacityFTE + TOL / 100 ? '▲ ' : ''}${fmt1(v)}</td>`).join('')}<td class="num">${fmt1(m.peakDemand)}</td></tr>
+    <tr><td class="sticky-col">Total capacity (FTE)</td><td class="num">${fmt1(m.capacityFTE)}</td>${m.demand.map(() => `<td class="num">${fmt1(m.capacityFTE)}</td>`).join('')}<td></td></tr>
+    <tr><td class="sticky-col">Net available (FTE)</td><td></td>${m.demand.map(v => { const n = m.capacityFTE - v; return `<td class="num${n < -0.005 ? ' neg' : ''}">${fmt1(n)}</td>`; }).join('')}<td></td></tr>`;
+  return `<section class="card">
+    <div class="card-head"><div><h2>Monthly load per resource</h2>
+      <p class="sub">Sum of each person's allocations per month. Darker blue = closer to capacity.</p></div></div>
+    <div class="table-wrap"><table class="heat"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+    <div class="legend">
+      <span><i style="background:var(--h1-bg)"></i>≤ 25% of capacity</span>
+      <span><i style="background:var(--h2-bg)"></i>≤ 50%</span>
+      <span><i style="background:var(--h3-bg)"></i>≤ 75%</span>
+      <span><i style="background:var(--h4-bg)"></i>&lt; 100%</span>
+      <span><i style="background:var(--warning)"></i>● At capacity</span>
+      <span><i style="background:var(--critical)"></i>▲ Over capacity</span>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ rendering: help */
+function renderHelp() {
+  return `<section class="card help">
+    <h2>How to use</h2>
+    <ol>
+      <li><b>Resources</b> — add each person with <b>+ Add resource</b>; remove with ✕ (their allocations are removed too). Set <b>Capacity %</b> for part-timers (blank = 100%).</li>
+      <li><b>Projects</b> — add the projects people work on.</li>
+      <li><b>Allocations</b> — add one row per assignment: pick the resource and project, describe the task, and type the allocation % under each month it runs (50 = half time). Duration in weeks and person-days are calculated for you.</li>
+      <li><b>Dashboard</b> — see the monthly demand-vs-capacity trend, each person's peak load, project effort, and the totals for every resource and for all resources combined.</li>
+      <li><b>Monthly Load</b> — a heatmap of each person's load per month, with team totals.</li>
+    </ol>
+    <h3>Definitions</h3>
+    <ul>
+      <li><b>Allocation %</b> — share of a full-time month. 100% = one person full time; several assignments in the same month add up.</li>
+      <li><b>Duration (weeks)</b> — calendar days of the months with an allocation above 0%, divided by 7.</li>
+      <li><b>Person-days</b> — each month's % × that month's working days (Monday–Friday, no holiday calendar).</li>
+      <li><b>FTE</b> — full-time equivalents: total allocation ÷ 100%. 2.6 FTE = the work of 2.6 full-time people.</li>
+      <li><b>Status</b> — compares a person's busiest month with their capacity: ▲ Over-allocated, ● Fully allocated, ✓ Available capacity, ○ Not allocated.</li>
+    </ul>
+    <h3>Timeline</h3>
+    <p>Choose the start month and length (6–24 months) in the bar at the top. Percentages are stored against real calendar months, so moving the timeline never loses or shifts data — allocations outside the window are kept and reappear when you move back.</p>
+    <h3>Saving your work</h3>
+    <ul>
+      <li>Every change is saved automatically in this browser on this computer.</li>
+      <li><b>Save</b> downloads the plan as a <code>.json</code> file — use it for backups or to move the plan to another computer or person, then <b>Open…</b> it there.</li>
+      <li><b>Export to Excel</b> downloads a <code>.xlsx</code> workbook with Summary, Allocations, Monthly Load, Resources and Projects sheets (values, not formulas).</li>
+      <li><b>Print</b> prints the current view — choose “Save as PDF” in the print dialog for a PDF.</li>
+    </ul>
+    <h3>Example data</h3>
+    <p class="no-print">Load the example plan to explore the tool (this replaces the current plan).</p>
+    <button class="no-print" data-act="load-sample">Load example data</button>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ in-place updates for editable views */
+function refreshDerived() {
+  const m = model;
+  $$('#tab-allocations tr[data-id]').forEach(tr => {
+    const row = m.rowById.get(tr.dataset.id);
+    if (!row) return;
+    const res = m.resById.get(row.a.resourceId);
+    $('[data-d="a-weeks"]', tr).textContent = row.active ? fmt1(row.weeks) : '';
+    $('[data-d="a-pdays"]', tr).textContent = row.active ? fmt1(row.pdays) : '';
+    $('select[data-f="res"]', tr).classList.toggle('missing', !row.a.resourceId);
+    $$('[data-d="a-cell"]', tr).forEach(td => {
+      const i = +td.dataset.i;
+      const st = res && row.vals[i] > 0 ? cellStatus(res.load[i], res.cap) : '';
+      td.classList.toggle('over', st === 'over');
+      td.classList.toggle('full', st === 'full');
+      td.title = res && row.vals[i] > 0 ? `${nameOf(res.r.name, '(unnamed)')}: ${fmtPct(res.load[i])} of ${fmtPct(res.cap)} capacity in ${monthLabel(m.months[i])}` : '';
+    });
+  });
+  $$('#tab-allocations [data-d="a-foot"]').forEach(td => {
+    const v = m.demand[+td.dataset.i];
+    td.textContent = fmt1(v);
+    td.classList.toggle('neg', v > m.capacityFTE + TOL / 100);
+  });
+  const names = new Map();
+  state.resources.forEach(r => { const k = r.name.trim().toLowerCase(); names.set(k, (names.get(k) || 0) + 1); });
+  $$('#tab-resources tr[data-id]').forEach(tr => {
+    const x = m.resById.get(tr.dataset.id);
+    if (!x) return;
+    $('[data-d="r-count"]', tr).textContent = x.count;
+    $('[data-d="r-peak"]', tr).textContent = fmtPct(x.peak);
+    $('[data-d="r-status"]', tr).innerHTML = pill(x.status);
+    const k = x.r.name.trim().toLowerCase();
+    const input = $('input[data-f="name"]', tr);
+    const bad = !k || names.get(k) > 1;
+    input.classList.toggle('invalid', bad);
+    input.title = !k ? 'Name is required' : names.get(k) > 1 ? 'Another resource has the same name' : '';
+  });
+  $$('#tab-projects tr[data-id]').forEach(tr => {
+    const x = m.projById.get(tr.dataset.id);
+    if (!x) return;
+    $('[data-d="p-count"]', tr).textContent = x.count;
+    $('[data-d="p-peak"]', tr).textContent = fmt1(x.peak);
+    $('[data-d="p-pdays"]', tr).textContent = fmt1(x.pdays);
+    const input = $('input[data-f="pname"]', tr);
+    input.classList.toggle('invalid', !x.p.name.trim());
+  });
+}
+
+/* ------------------------------------------------------------------ tooltip */
+const tipEl = $('#tooltip');
+function showTip(id, x, y) {
+  const t = tips.get(id);
+  if (!t) return hideTip();
+  tipEl.replaceChildren();
+  const title = document.createElement('div');
+  title.className = 'tt-title';
+  title.textContent = t.title;
+  tipEl.appendChild(title);
+  t.rows.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'tt-row';
+    if (r.color) { const k = document.createElement('span'); k.className = 'key'; k.style.background = r.color; row.appendChild(k); }
+    const b = document.createElement('b'); b.textContent = r.value; row.appendChild(b);
+    const l = document.createElement('span'); l.className = 'lbl'; l.textContent = r.label; row.appendChild(l);
+    tipEl.appendChild(row);
+  });
+  tipEl.style.display = 'block';
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let left = x + 14, top = y + 14;
+  if (left + w > window.innerWidth - 8) left = x - w - 14;
+  if (top + h > window.innerHeight - 8) top = y - h - 14;
+  tipEl.style.left = `${Math.max(8, left)}px`;
+  tipEl.style.top = `${Math.max(8, top)}px`;
+}
+function hideTip() { tipEl.style.display = 'none'; }
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el) showTip(el.dataset.tip, e.clientX, e.clientY); else hideTip();
+});
+document.addEventListener('focusin', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el) { const r = el.getBoundingClientRect(); showTip(el.dataset.tip, r.left + r.width / 2, r.bottom); } else hideTip();
+});
+document.addEventListener('scroll', hideTip, true);
+
+/* ------------------------------------------------------------------ toast & download */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ------------------------------------------------------------------ excel export (.xlsx, no libraries) */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = enc.encode(f.data);
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+    ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = sum(central.map(c => c.length));
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: XLSX_MIME });
+}
+
+const xmlEsc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const colName = i => { let s = ''; i += 1; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+// cell style ids (see stylesXml)
+const XS = { header: 1, pct: 2, dec: 3, pctOver: 4, pctFull: 5, totalLabel: 6, totalDec: 7, title: 8, int: 9, totalPct: 10, note: 11 };
+
+function sheetXml(rows, widths, freezeRows) {
+  const data = rows.map((row, ri) => {
+    if (!row || !row.length) return '';
+    const cells = row.map((c, ci) => {
+      if (c == null) return '';
+      const cell = typeof c === 'object' ? c : { v: c };
+      const ref = colName(ci) + (ri + 1);
+      const s = cell.s ? ` s="${cell.s}"` : '';
+      if (cell.v == null || cell.v === '') return cell.s ? `<c r="${ref}"${s}/>` : '';
+      if (typeof cell.v === 'number') return Number.isFinite(cell.v) ? `<c r="${ref}"${s}><v>${cell.v}</v></c>` : '';
+      return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(cell.v)}</t></is></c>`;
+    }).join('');
+    return `<row r="${ri + 1}">${cells}</row>`;
+  }).join('');
+  const views = freezeRows
+    ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freezeRows}" topLeftCell="A${freezeRows + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+    : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+  const cols = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${views}${cols}<sheetData>${data}</sheetData></worksheet>`;
+}
+
+function stylesXml() {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>
+<fonts count="5">
+<font><sz val="11"/><name val="Arial"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>
+<font><b/><sz val="11"/><name val="Arial"/></font>
+<font><b/><sz val="14"/><color rgb="FF1F4E78"/><name val="Arial"/></font>
+<font><i/><sz val="9"/><color rgb="FF808080"/><name val="Arial"/></font>
+</fonts>
+<fills count="6">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFC7CE"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFEB9C"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="12">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="9" fontId="0" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/>
+<xf numFmtId="9" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/>
+<xf numFmtId="0" fontId="2" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="164" fontId="2" fillId="5" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="9" fontId="2" fillId="5" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+}
+
+function buildWorkbook() {
+  const m = model;
+  const H = t => ({ v: t, s: XS.header });
+  const months = m.months.map(monthLabel);
+  const range = `Timeline: ${months[0]} – ${months[months.length - 1]} · exported ${today()}`;
+  const nm = (x, f) => nameOf(x, f);
+  const pctStyle = st => (st === 'over' ? XS.pctOver : st === 'full' ? XS.pctFull : XS.pct);
+
+  // Summary
+  const sum1 = [
+    [{ v: 'Resource Allocation Summary', s: XS.title }],
+    [{ v: range, s: XS.note }],
+    [],
+    [H('Resource'), H('Role'), H('Capacity %'), H('Peak month load %'), H('Peak month'), H('Avg month load %'), H('Assignments'), H('Person-days'), H('Status')],
+    ...m.resources.map(x => [nm(x.r.name, '(unnamed)'), x.r.role, { v: x.cap / 100, s: XS.pct },
+      { v: x.peak / 100, s: pctStyle(x.status) }, x.peak > 0 ? monthLabel(m.months[x.peakIdx]) : '',
+      { v: x.avg / 100, s: XS.pct }, { v: x.count, s: XS.int }, { v: x.pdays, s: XS.dec }, STATUS[x.status].label]),
+    [],
+    [{ v: 'All resources combined', s: XS.totalLabel }, { v: '', s: XS.totalLabel }],
+    [{ v: 'Number of resources', s: XS.totalLabel }, { v: m.resources.length, s: XS.totalDec }],
+    [{ v: 'Total capacity (FTE)', s: XS.totalLabel }, { v: m.capacityFTE, s: XS.totalDec }],
+    [{ v: 'Peak monthly demand (FTE)', s: XS.totalLabel }, { v: m.peakDemand, s: XS.totalDec }],
+    [{ v: 'Busiest month', s: XS.totalLabel }, { v: m.peakDemand > 0 ? monthLabel(m.months[m.busiestIdx]) : '–', s: XS.totalLabel }],
+    [{ v: 'Average monthly demand (FTE)', s: XS.totalLabel }, { v: m.avgDemand, s: XS.totalDec }],
+    [{ v: 'Average utilization', s: XS.totalLabel }, { v: m.avgUtil, s: XS.totalPct }],
+    [{ v: 'Over-allocated resources', s: XS.totalLabel }, { v: m.overCount, s: XS.totalDec }],
+    [{ v: 'Total person-days', s: XS.totalLabel }, { v: m.totalPdays, s: XS.totalDec }],
+    [],
+    [H('Project'), H('Assignments'), H('Peak month demand (FTE)'), H('Person-days')],
+    ...m.projects.map(x => [nm(x.p.name, '(unnamed project)'), { v: x.count, s: XS.int }, { v: x.peak, s: XS.dec }, { v: x.pdays, s: XS.dec }]),
+  ];
+
+  // Allocations
+  const alloc = [
+    [H('Resource'), H('Project'), H('Task / activity'), ...months.map(H), H('Duration (weeks)'), H('Person-days')],
+    ...m.rows.map(x => {
+      const res = m.resById.get(x.a.resourceId);
+      const proj = m.projById.get(x.a.projectId);
+      return [res ? nm(res.r.name, '(unnamed)') : '', proj ? nm(proj.p.name, '(unnamed project)') : '', x.a.task,
+        ...x.vals.map((v, i) => (v > 0 ? { v: v / 100, s: res ? pctStyle(cellStatus(res.load[i], res.cap)) : XS.pct } : null)),
+        { v: x.active ? x.weeks : '', s: XS.dec }, { v: x.active ? x.pdays : '', s: XS.dec }];
+    }),
+    [],
+    [{ v: 'Total demand (FTE)', s: XS.totalLabel }, { v: '', s: XS.totalLabel }, { v: '', s: XS.totalLabel }, ...m.demand.map(v => ({ v, s: XS.totalDec }))],
+    [],
+    [{ v: 'Allocation % per month; red = person over capacity that month, amber = at capacity. Duration = calendar days of allocated months / 7. Person-days = % x working days.', s: XS.note }],
+  ];
+
+  // Monthly load
+  const load = [
+    [H('Resource'), H('Capacity %'), ...months.map(H), H('Peak')],
+    ...m.resources.map(x => [nm(x.r.name, '(unnamed)'), { v: x.cap / 100, s: XS.pct },
+      ...x.load.map(v => ({ v: v / 100, s: pctStyle(cellStatus(v, x.cap)) })), { v: x.peak / 100, s: XS.pct }]),
+    [],
+    [{ v: 'Total demand (FTE)', s: XS.totalLabel }, { v: '', s: XS.totalLabel }, ...m.demand.map(v => ({ v, s: XS.totalDec })), { v: m.peakDemand, s: XS.totalDec }],
+    [{ v: 'Total capacity (FTE)', s: XS.totalLabel }, { v: m.capacityFTE, s: XS.totalDec }, ...m.demand.map(() => ({ v: m.capacityFTE, s: XS.totalDec }))],
+    [{ v: 'Net available (FTE)', s: XS.totalLabel }, { v: '', s: XS.totalLabel }, ...m.demand.map(v => ({ v: m.capacityFTE - v, s: XS.totalDec }))],
+  ];
+
+  const resources = [[H('Resource name'), H('Role / title'), H('Capacity %')],
+    ...state.resources.map(r => [r.name, r.role, { v: capOf(r) / 100, s: XS.pct }])];
+  const projects = [[H('Project')], ...state.projects.map(p => [p.name])];
+
+  const sheets = [
+    ['Summary', sheetXml(sum1, [30, 22, 12, 18, 12, 17, 13, 13, 20], 0)],
+    ['Allocations', sheetXml(alloc, [24, 22, 26, ...months.map(() => 10), 16, 13], 1)],
+    ['Monthly Load', sheetXml(load, [26, 12, ...months.map(() => 10), 10], 1)],
+    ['Resources', sheetXml(resources, [28, 28, 12], 1)],
+    ['Projects', sheetXml(projects, [32], 1)],
+  ];
+  const files = [
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n')}
+</Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${sheets.map(([n], i) => `<sheet name="${xmlEsc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
+</workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n')}
+<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>` },
+    { name: 'xl/styles.xml', data: stylesXml() },
+    ...sheets.map(([, xml], i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: xml })),
+  ];
+  return zipStore(files);
+}
+
+/* ------------------------------------------------------------------ events: global */
+$$('.tabs [role="tab"]').forEach(b => b.addEventListener('click', () => { currentTab = b.dataset.tab; render(); }));
+
+$('#btnNew').addEventListener('click', () => {
+  if (!confirm('Start a new, empty plan?\n\nThe current plan will be replaced. Use Save first if you want to keep a copy.')) return;
+  state = emptyState();
+  filterRes = filterProj = '';
+  currentTab = 'resources';
+  changed(true);
+  toast('New empty plan started');
+});
+$('#btnSave').addEventListener('click', () => {
+  download(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `resource-allocation-${today()}.json`);
+  toast('Plan saved as a file');
+});
+$('#btnOpen').addEventListener('click', () => $('#fileInput').click());
+$('#fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const next = normalize(JSON.parse(reader.result));
+      if (state.resources.length && !confirm(`Open "${file.name}"?\n\nThe current plan will be replaced.`)) return;
+      state = next;
+      filterRes = filterProj = '';
+      changed(true);
+      toast(`Opened ${file.name}`);
+    } catch (err) {
+      alert(`Could not open "${file.name}".\n\n${err.message || err}`);
+    }
+  };
+  reader.readAsText(file);
+});
+$('#btnExport').addEventListener('click', () => {
+  try {
+    download(buildWorkbook(), `Resource_Allocation_${today()}.xlsx`);
+    toast('Excel workbook downloaded');
+  } catch (err) {
+    alert(`Export failed: ${err.message || err}`);
+  }
+});
+$('#btnPrint').addEventListener('click', () => window.print());
+
+function setTimeline(start, months) {
+  state.timelineStart = start;
+  if (months) state.months = months;
+  changed(true);
+}
+$('#tlMonth').addEventListener('change', e => setTimeline(ym(parseYm(state.timelineStart).y, +e.target.value)));
+$('#tlYear').addEventListener('change', e => {
+  const y = Math.round(num(e.target.value));
+  if (y >= 2000 && y <= 2100) setTimeline(ym(y, parseYm(state.timelineStart).m)); else renderTimelineBar();
+});
+$('#tlLen').addEventListener('change', e => setTimeline(state.timelineStart, +e.target.value));
+$('#tlPrev').addEventListener('click', () => setTimeline(addMonths(state.timelineStart, -1)));
+$('#tlNext').addEventListener('click', () => setTimeline(addMonths(state.timelineStart, 1)));
+
+/* ------------------------------------------------------------------ events: views (delegated) */
+const mainEl = $('main');
+
+mainEl.addEventListener('click', e => {
+  const goto = e.target.closest('[data-goto]');
+  if (goto) { currentTab = goto.dataset.goto; render(); return; }
+  const stack = e.target.closest('[data-stack]');
+  if (stack) { stackBy = stack.dataset.stack; render(); return; }
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const id = btn.closest('tr')?.dataset.id;
+  switch (btn.dataset.act) {
+    case 'add-alloc': {
+      const a = { id: uid(), resourceId: filterRes || '', projectId: filterProj || '', task: '', pct: {} };
+      state.allocations.push(a);
+      changed(true);
+      const tr = $(`#tab-allocations tr[data-id="${a.id}"]`);
+      if (tr) { tr.scrollIntoView({ block: 'nearest' }); $(a.resourceId ? 'input[data-f="task"]' : 'select[data-f="res"]', tr).focus(); }
+      break;
+    }
+    case 'del-alloc': {
+      const a = state.allocations.find(x => x.id === id);
+      const filled = a && Object.keys(a.pct).length;
+      if (filled && !confirm('Delete this allocation row?')) return;
+      state.allocations = state.allocations.filter(x => x.id !== id);
+      changed(true);
+      break;
+    }
+    case 'add-res': {
+      const r = { id: uid(), name: '', role: '', capacity: 100 };
+      state.resources.push(r);
+      changed(true);
+      $(`#tab-resources tr[data-id="${r.id}"] input[data-f="name"]`)?.focus();
+      break;
+    }
+    case 'del-res': {
+      const r = state.resources.find(x => x.id === id);
+      const n = state.allocations.filter(a => a.resourceId === id).length;
+      const label = nameOf(r?.name, 'this resource');
+      if (!confirm(`Remove ${label}?${n ? `\n\nTheir ${n} allocation${n === 1 ? '' : 's'} will also be removed.` : ''}`)) return;
+      state.resources = state.resources.filter(x => x.id !== id);
+      state.allocations = state.allocations.filter(a => a.resourceId !== id);
+      if (filterRes === id) filterRes = '';
+      changed(true);
+      toast(`Removed ${label}`);
+      break;
+    }
+    case 'add-proj': {
+      const p = { id: uid(), name: '' };
+      state.projects.push(p);
+      changed(true);
+      $(`#tab-projects tr[data-id="${p.id}"] input[data-f="pname"]`)?.focus();
+      break;
+    }
+    case 'del-proj': {
+      const p = state.projects.find(x => x.id === id);
+      const n = state.allocations.filter(a => a.projectId === id).length;
+      const label = nameOf(p?.name, 'this project');
+      if (!confirm(`Remove ${label}?${n ? `\n\nIts ${n} allocation${n === 1 ? '' : 's'} will also be removed.` : ''}`)) return;
+      state.projects = state.projects.filter(x => x.id !== id);
+      state.allocations = state.allocations.filter(a => a.projectId !== id);
+      if (filterProj === id) filterProj = '';
+      changed(true);
+      toast(`Removed ${label}`);
+      break;
+    }
+    case 'load-sample': {
+      if (state.resources.length && !confirm('Replace the current plan with the example data?')) return;
+      state = sampleState();
+      filterRes = filterProj = '';
+      currentTab = 'dashboard';
+      changed(true);
+      toast('Example data loaded');
+      break;
+    }
+  }
+});
+
+mainEl.addEventListener('input', e => {
+  const t = e.target;
+  const f = t.dataset.f;
+  if (!f) return;
+  const id = t.closest('tr')?.dataset.id;
+  if (f === 'task' || f === 'pct') {
+    const a = state.allocations.find(x => x.id === id);
+    if (!a) return;
+    if (f === 'task') { a.task = t.value; persist(); return; }
+    const v = t.value.trim() === '' ? 0 : clamp(t.value, 0, MAX_ALLOC);
+    if (v > 0) a.pct[t.dataset.m] = v; else delete a.pct[t.dataset.m];
+    changed(false);
+  } else if (f === 'name' || f === 'role' || f === 'cap') {
+    const r = state.resources.find(x => x.id === id);
+    if (!r) return;
+    if (f === 'cap') r.capacity = t.value.trim() === '' ? '' : clamp(t.value, 0, 100);
+    else r[f] = t.value;
+    changed(false);
+  } else if (f === 'pname') {
+    const p = state.projects.find(x => x.id === id);
+    if (!p) return;
+    p.name = t.value;
+    changed(false);
+  }
+});
+
+mainEl.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.filter) {
+    if (t.dataset.filter === 'res') filterRes = t.value; else filterProj = t.value;
+    render();
+    return;
+  }
+  const f = t.dataset.f;
+  const id = t.closest('tr')?.dataset.id;
+  if (f === 'res' || f === 'proj') {
+    const a = state.allocations.find(x => x.id === id);
+    if (!a) return;
+    if (f === 'res') a.resourceId = t.value; else a.projectId = t.value;
+    changed(false);
+  } else if (f === 'pct' && t.value.trim() !== '') {
+    const raw = num(t.value);
+    if (raw > MAX_ALLOC || raw < 0) {
+      t.value = clamp(raw, 0, MAX_ALLOC) || '';
+      toast(`Allocation is limited to 0–${MAX_ALLOC}% per month`);
+    }
+  } else if (f === 'cap' && t.value.trim() !== '') {
+    const raw = num(t.value);
+    if (raw > 100 || raw < 0) {
+      t.value = clamp(raw, 0, 100);
+      toast('Capacity is limited to 0–100%');
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ start */
+state = loadInitial();
+model = compute();
+persist();
+render();
+})();
+</script>
+</body>
+</html>
